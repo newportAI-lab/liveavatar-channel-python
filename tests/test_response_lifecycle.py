@@ -50,8 +50,22 @@ async def test_lifecycle_deduplicates_by_session_sequence_and_accepts_gaps():
 
     assert await coordinator.handle(lifecycle_event(5, response_id="unknown")) is True
     assert await coordinator.handle(lifecycle_event(5, response_id="other")) is False
-    assert await coordinator.handle(lifecycle_event(4, response_id="other")) is False
+    assert await coordinator.handle(lifecycle_event(4, response_id="other")) is True
     assert await coordinator.handle(lifecycle_event(9, response_id="other")) is True
+
+
+@pytest.mark.asyncio
+async def test_sequence_history_merges_ranges_without_losing_gaps():
+    coordinator = _ResponseLifecycleCoordinator()
+    for seq in range(100, 1100):
+        assert await coordinator.handle(lifecycle_event(seq)) is True
+    assert await coordinator.handle(lifecycle_event(98)) is True
+    assert await coordinator.handle(lifecycle_event(99)) is True
+    assert await coordinator.handle(lifecycle_event(100)) is False
+    assert coordinator._seen_sequences["session-1"] == [(98, 1099)]
+    assert await coordinator.handle(lifecycle_event(100, session_id="session-2")) is True
+    await coordinator.reset()
+    assert await coordinator.handle(lifecycle_event(100)) is True
 
 
 @pytest.mark.asyncio
@@ -114,7 +128,9 @@ async def test_listener_bridge_publishes_each_session_sequence_once():
     bridge = _ListenerBridge(listener, _ResponseLifecycleCoordinator())
     event = lifecycle_event(4, state="FUTURE_STATE", reason="FUTURE_REASON")
 
+    terminal = lifecycle_event(2, state="FINISHED", reason="COMPLETED")
     await bridge.on_response_state(event)
-    await bridge.on_response_state(event)
+    await bridge.on_response_state(terminal)
+    await bridge.on_response_state(terminal)
 
-    assert listener.events == [event]
+    assert listener.events == [event, terminal]

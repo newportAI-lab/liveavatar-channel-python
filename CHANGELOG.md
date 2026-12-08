@@ -4,6 +4,12 @@
 
 Notable changes to this SDK are documented here. The date is the release day.
 
+## [0.4.8] - 2026-12-08
+
+### Fixed
+
+- Deliver previously unseen `response.state` events even when they arrive out of sequence. Suppress duplicates by session ID and sequence number.
+
 ## [0.4.7] - 2026-11-25
 
 - Add list-returning emotion SSML helpers for avatars configured with HiThink TTS. Each closed fragment defaults to at most 3,000 Unicode code points. Custom limits up to 10,000 are accepted. Prefer 4,000 or fewer for playback.
