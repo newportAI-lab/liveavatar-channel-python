@@ -232,3 +232,5 @@ if __name__ == "__main__":
 # Listener methods you can override: on_text_input, on_session_init,
 # on_session_state, on_resource_transition, on_session_closing, on_idle_trigger,
 # on_scene_ready, on_audio_frame, on_error, on_closed, on_response_state.
+# on_response_state(event) can receive unseen lower sequence numbers.
+# Match event.request_id and event.response_id before acting on the terminal result.
