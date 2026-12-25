@@ -4,6 +4,13 @@
 
 Notable changes to this SDK are documented here. The date is the release day.
 
+## [0.4.9] - 2026-12-25
+
+### Added
+
+- `AgentListener.on_platform_error(code, message, request_id)` preserves structured platform feedback and request correlation. Its default delegates once to the existing `on_error(code, message)` callback; missing `code` and `request_id` remain None, and a missing `message` uses `Unknown platform error`.
+- Document `SWITCH_VIDEO_PARTIAL_SUCCESS` (partial acceptance) and `SWITCH_VIDEO_RESULT_UNKNOWN` (unknown acceptance), REST switch codes, and resource transition callbacks. Branch on `code`, preserve `request_id` (wire field `requestId`), and do not automatically retry the whole request.
+
 ## [0.4.8] - 2026-12-08
 
 ### Fixed

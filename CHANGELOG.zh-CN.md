@@ -4,6 +4,13 @@
 
 本文件记录本 SDK 的主要变化。日期为发布日期。
 
+## [0.4.9] - 2026-12-25
+
+### Added
+
+- `AgentListener.on_platform_error(code, message, request_id)` 保留结构化平台反馈和请求关联信息，默认只调用一次原 `on_error(code, message)` 回调；缺失的 `code` 和 `request_id` 保留 None，缺失的 `message` 使用 `Unknown platform error`。
+- 补充 `SWITCH_VIDEO_PARTIAL_SUCCESS`（部分受理）、`SWITCH_VIDEO_RESULT_UNKNOWN`（受理结果未知）、REST 切视频状态码及资源切换回调用法。按 `code` 判断、保留 `request_id`（协议字段为 `requestId`），不自动整单重试。
+
 ## [0.4.8] - 2026-12-08
 
 ### 修复

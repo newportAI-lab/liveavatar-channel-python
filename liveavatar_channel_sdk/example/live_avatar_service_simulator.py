@@ -222,6 +222,25 @@ if __name__ == "__main__":
 # The value is sent as data.interruptScope on control.interrupt.
 #
 # await agent.send_error("APP_ERROR", "something failed", request_id)
+# Correlated feedback examples for an AgentListener subclass (optional; not run):
+# async def on_platform_error(self, code, message, request_id):
+#     # Missing code/request_id remain None; request_id is wire field requestId.
+#     if code == "SWITCH_VIDEO_PARTIAL_SUCCESS":
+#         print("Some targets accepted:", request_id)
+#     elif code == "SWITCH_VIDEO_RESULT_UNKNOWN":
+#         print("Acceptance unknown:", request_id)
+#     else:
+#         await self.on_error(code, message)  # Optional application fallback.
+#     # Branch on code, never message; do not automatically retry the whole request.
+# Without this override, the default delegates once to legacy on_error(code, message).
+# A missing message uses "Unknown platform error".
+#
+# from liveavatar_channel_sdk import ResourceTransitionData
+# async def on_resource_transition(self, data: ResourceTransitionData):
+#     print("Resource transition:", data.previous_resource_id, data.next_resource_id)
+#     # Acceptance feedback is separate from this actual playback transition.
+#     # The return value cannot acknowledge, cancel, or delay the switch.
+#
 # await agent.send_custom_event(request_id, "scene.switchVideo", {
 #     "onceVideos": ["fist_bump"],  # resourceId or alias
 #     "loopVideos": ["01KTJNMD7NZJF4KMGCCFSTJN4X"],
@@ -231,6 +250,6 @@ if __name__ == "__main__":
 #
 # Listener methods you can override: on_text_input, on_session_init,
 # on_session_state, on_resource_transition, on_session_closing, on_idle_trigger,
-# on_scene_ready, on_audio_frame, on_error, on_closed, on_response_state.
+# on_scene_ready, on_audio_frame, on_platform_error, on_error, on_closed, on_response_state.
 # on_response_state(event) can receive unseen lower sequence numbers.
 # Match event.request_id and event.response_id before acting on the terminal result.

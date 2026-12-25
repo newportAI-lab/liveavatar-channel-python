@@ -4,12 +4,12 @@
 
 A Python SDK for the Live Avatar WebSocket protocol. Connect your AI backend to a live avatar service with text, audio, and image communication.
 
-**Version 0.4.8**
+**Version 0.4.9**
 
 ## Installation
 
 ```bash
-pip install liveavatar-channel-sdk
+pip install liveavatar-channel-sdk==0.4.9
 ```
 
 ## Development Install
@@ -319,7 +319,13 @@ Metadata cannot override reserved protocol data fields such as `text`,
 
 ## Listener Callbacks
 
-Override these on `AgentListener`. All are `async` with default no-op implementations.
+Override `on_platform_error(code, message, request_id)` for structured platform feedback. The default delegates once to legacy `on_error(code, message)`; overriding the structured callback replaces that delegation. Missing `code` and `request_id` (wire field `requestId`) remain None, including `code` delivered to legacy handlers. A missing `message` uses `Unknown platform error`.
+
+`SWITCH_VIDEO_PARTIAL_SUCCESS` means partial acceptance; `SWITCH_VIDEO_RESULT_UNKNOWN` means acceptance is unknown. Branch on `code`, use `request_id` to correlate the original request, never parse `message`, and do not retry the whole request automatically. Acceptance does not confirm a playback transition; observe `on_resource_transition` for actual resource changes.
+
+REST switch codes are `0` (all accepted), `41005` (partial), and existing failure codes; `41004` may also mean an unknown result.
+
+Override these on `AgentListener`. All are `async`. Defaults are no-ops except `on_platform_error`, which delegates to `on_error`.
 
 | Callback | Trigger | When to override |
 |---|---|---|
@@ -332,7 +338,8 @@ Override these on `AgentListener`. All are `async` with default no-op implementa
 | `on_idle_trigger(reason, idle_time_ms)` | Prolonged user inactivity | Send idle-wakeup prompt |
 | `on_scene_ready()` | Frontend scene ready (platform forwards `scene.ready`) | Begin the conversation |
 | `on_audio_frame(frame: AudioFrame)` | Raw binary audio from platform | Developer ASR mode only |
-| `on_error(code, message)` | Error from platform or transport | Error handling / fallback |
+| `on_platform_error(code, message, request_id)` | Structured platform feedback | Correlate feedback with the original request; defaults to legacy `on_error` |
+| `on_error(code, message)` | Legacy platform feedback or transport error | Error handling / fallback |
 | `on_closed(code, reason)` | WebSocket connection closed | Cleanup, reconnect logic |
 
 ### Video Resource Transition Callback
