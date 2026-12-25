@@ -4,12 +4,12 @@
 
 用于 Live Avatar WebSocket 协议的 Python SDK。将你的 AI 后端连接到实时数字人服务，支持文本、音频和图像通信。
 
-**版本 0.4.8**
+**版本 0.4.9**
 
 ## 安装
 
 ```bash
-pip install liveavatar-channel-sdk
+pip install liveavatar-channel-sdk==0.4.9
 ```
 
 ## 开发模式安装
@@ -306,7 +306,13 @@ packed = frame.pack()   # bytes（9 字节头部 + 负载）
 
 ## 监听器回调
 
-在 `AgentListener` 上覆盖这些方法。所有方法都是 `async` 且默认空实现。
+覆盖 `on_platform_error(code, message, request_id)` 接收结构化平台反馈。默认只调用一次原 `on_error(code, message)`；覆盖结构化回调后由该回调处理，不再默认委托。缺失的 `code` 和 `request_id`（协议字段为 `requestId`）保留 None，旧回调收到的 `code` 也可能为 None；缺失 `message` 时使用 `Unknown platform error`。
+
+`SWITCH_VIDEO_PARTIAL_SUCCESS` 表示部分目标已受理，`SWITCH_VIDEO_RESULT_UNKNOWN` 表示受理结果未知。按 `code` 判断，通过 `request_id` 关联原请求，不解析 `message`，不自动整单重试。受理不代表已发生播放切换；通过 `on_resource_transition` 观察实际资源切换。
+
+REST 切视频状态码为 `0`（全部受理）、`41005`（部分受理）及既有失败码；`41004` 也可能表示结果未知。
+
+在 `AgentListener` 上覆盖这些方法。所有方法都是 `async`，默认空实现，但 `on_platform_error` 默认委托给 `on_error`。
 
 | 回调 | 触发时机 | 何时覆盖 |
 |---|---|---|
@@ -319,7 +325,8 @@ packed = frame.pack()   # bytes（9 字节头部 + 负载）
 | `on_idle_trigger(reason, idle_time_ms)` | 用户长时间不活跃 | 发送空闲唤醒提示 |
 | `on_scene_ready()` | 前端数字人画面就绪（平台转发 `scene.ready`） | 开始对话 |
 | `on_audio_frame(frame: AudioFrame)` | 来自平台的原始二进制音频 | 仅开发者 ASR 模式 |
-| `on_error(code, message)` | 来自平台或传输层的错误 | 错误处理/降级 |
+| `on_platform_error(code, message, request_id)` | 结构化平台反馈 | 关联原请求；默认委托给原 `on_error` |
+| `on_error(code, message)` | 原平台反馈回调，或传输层错误 | 错误处理/降级 |
 | `on_closed(code, reason)` | WebSocket 连接关闭 | 清理、重连逻辑 |
 
 ### 视频资源切换回调

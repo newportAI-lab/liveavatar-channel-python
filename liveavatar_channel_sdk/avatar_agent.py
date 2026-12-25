@@ -109,8 +109,15 @@ class AgentListener:
     async def on_audio_frame(self, frame: AudioFrame) -> None:
         """Raw binary audio frame received (Developer ASR mode only)."""
 
-    async def on_error(self, code: str, message: str) -> None:
-        """Error received from platform or transport."""
+    async def on_error(self, code: str | None, message: str) -> None:
+        """Error from platform or transport. A missing platform code remains None."""
+
+    async def on_platform_error(self, code: str | None, message: str, request_id: str | None) -> None:
+        """Correlated feedback. Partial acceptance must not trigger a whole-request retry.
+
+        Delegates once to the legacy callback unless overridden. Missing IDs remain None.
+        """
+        await self.on_error(code, message)
 
     async def on_closed(self, code: int, reason: str) -> None:
         """WebSocket connection closed."""
@@ -639,7 +646,17 @@ class _ListenerBridge:
         except Exception as exc:
             logger.error("on_scene_ready error: %s", exc)
 
-    async def on_error(self, code: str, message: str) -> None:
+    async def on_platform_error(self, code: str | None, message: str, request_id: str | None) -> None:
+        try:
+            callback = getattr(self._listener, "on_platform_error", None)
+            if callback is None:
+                await self._listener.on_error(code, message)
+            else:
+                await callback(code, message, request_id)
+        except Exception as exc:  # noqa: BLE001 - Isolate arbitrary listener errors from message delivery.
+            logger.error("on_platform_error handler error: %s", exc)
+
+    async def on_error(self, code: str | None, message: str) -> None:
         try:
             await self._listener.on_error(code, message)
         except Exception as exc:
