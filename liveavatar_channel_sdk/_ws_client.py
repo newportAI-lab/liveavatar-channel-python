@@ -193,6 +193,7 @@ class _AvatarWsClient:
                     previous_resource_id=data["previousResourceId"],
                     next_resource_id=data["nextResourceId"],
                     message=data.get("message"),
+                    next_duration_ms=data.get("nextDurationMs"),
                 )
                 if transition.has_required_resource_ids():
                     await self._callbacks.on_resource_transition(data=transition)

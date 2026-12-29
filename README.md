@@ -4,12 +4,12 @@
 
 A Python SDK for the Live Avatar WebSocket protocol. Connect your AI backend to a live avatar service with text, audio, and image communication.
 
-**Version 0.4.9**
+**Version 0.4.10**
 
 ## Installation
 
 ```bash
-pip install liveavatar-channel-sdk==0.4.9
+pip install liveavatar-channel-sdk==0.4.10
 ```
 
 ## Development Install
@@ -345,17 +345,19 @@ Override these on `AgentListener`. All are `async`. Defaults are no-ops except `
 ### Video Resource Transition Callback
 
 `scene.resourceTransition` is delivered only to the agent WebSocket when the
-renderer has finished the current video and is about to switch to the next
-configured video resource. It is a one-way notification: returning from the
+renderer is about to switch video resources. This covers natural completion, HARD
+interruption, the actual GRACEFUL switch, and same-resource loops. It is a one-way
+notification: returning from the
 callback does not acknowledge, cancel, or delay the renderer switch.
 
 ```python
 class MyListener(AgentListener):
     async def on_resource_transition(self, data: ResourceTransitionData) -> None:
         logger.info(
-            "avatar video switched: %s -> %s",
+            "avatar video switched: %s -> %s, nextDurationMs=%s",
             data.previous_resource_id,
             data.next_resource_id,
+            data.next_duration_ms if data.next_duration_ms is not None else "unknown",
         )
 ```
 
@@ -365,7 +367,10 @@ Field meanings:
 |---|---|---|
 | `previous_resource_id` | Yes | Stable business ID of the video resource being switched away from. It is not a URL, file path, or display name. |
 | `next_resource_id` | Yes | Stable business ID of the video resource the renderer is about to switch to. It is not a URL, file path, or display name. |
+| `next_duration_ms` | No | Positive signed int64 integer milliseconds (`1`–`9223372036854775807`) for the next complete resource's total duration, not remaining playback time. Type: `Optional[int]`; unknown is `None`. Wire field: `nextDurationMs`. |
 | `message` | No | Human-readable context from the platform. Treat it as optional diagnostic text and do not branch business logic on it. |
+
+The wire field is omitted when unknown. Missing or invalid optional duration values are exposed as `None`; the event is delivered if its required fields are valid.
 
 `session_id`, `request_id`, and `timestamp` are message envelope fields, not
 fields inside `ResourceTransitionData`. The event intentionally does not expose

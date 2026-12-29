@@ -4,12 +4,12 @@
 
 用于 Live Avatar WebSocket 协议的 Python SDK。将你的 AI 后端连接到实时数字人服务，支持文本、音频和图像通信。
 
-**版本 0.4.9**
+**版本 0.4.10**
 
 ## 安装
 
 ```bash
-pip install liveavatar-channel-sdk==0.4.9
+pip install liveavatar-channel-sdk==0.4.10
 ```
 
 ## 开发模式安装
@@ -332,16 +332,18 @@ REST 切视频状态码为 `0`（全部受理）、`41005`（部分受理）及�
 ### 视频资源切换回调
 
 `scene.resourceTransition` 只会通过 agent WebSocket 下发。它表示 renderer
-已经播放完当前视频，并即将切换到下一个已配置的视频资源。该事件是单向通知：
+即将切换视频资源，包括自然结束、HARD 中途强切、GRACEFUL 实际切换及同资源循环。
+该事件是单向通知：
 回调返回值不会被平台读取，也不能确认、取消或延迟本次视频切换。
 
 ```python
 class MyListener(AgentListener):
     async def on_resource_transition(self, data: ResourceTransitionData) -> None:
         logger.info(
-            "avatar video switched: %s -> %s",
+            "avatar video switched: %s -> %s, nextDurationMs=%s",
             data.previous_resource_id,
             data.next_resource_id,
+            data.next_duration_ms if data.next_duration_ms is not None else "unknown",
         )
 ```
 
@@ -351,7 +353,10 @@ class MyListener(AgentListener):
 |---|---|---|
 | `previous_resource_id` | 是 | 即将切走的上一个视频资源的稳定业务 ID。它不是 URL、文件路径或展示名称。 |
 | `next_resource_id` | 是 | 即将切到的下一个视频资源的稳定业务 ID。它不是 URL、文件路径或展示名称。 |
+| `next_duration_ms` | 否 | 下一完整素材的总时长，不是剩余播放时长。单位为毫秒，取值为正有符号 int64 整数（`1`–`9223372036854775807`）；类型为 `Optional[int]`，未知为 `None`，协议字段为 `nextDurationMs`。 |
 | `message` | 否 | 平台补充的可读说明文本。它可能为空，只适合日志和排查，不要用它做业务分支判断。 |
+
+时长未知时，协议 payload 不带该字段。时长缺失或非法时读取为 `None`；事件的必填字段合法时，SDK 仍会分发该事件。
 
 `session_id`、`request_id`、`timestamp` 是消息信封字段，不属于
 `ResourceTransitionData`。事件里刻意不提供 `stream_id`，因为当前 WebSocket
