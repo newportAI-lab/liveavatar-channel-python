@@ -4,6 +4,12 @@
 
 本文件记录本 SDK 的主要变化。日期为发布日期。
 
+## [0.4.10] - 2026-12-29
+
+### Added
+
+- `ResourceTransitionData` 新增可选字段 `next_duration_ms: Optional[int]`，表示下一完整素材的总时长，单位毫秒。通过 `data.next_duration_ms` 读取，未知时为 `None`。`scene.resourceTransition` 的协议字段为 `nextDurationMs`。
+
 ## [0.4.9] - 2026-12-25
 
 ### Added

@@ -4,6 +4,12 @@
 
 Notable changes to this SDK are documented here. The date is the release day.
 
+## [0.4.10] - 2026-12-29
+
+### Added
+
+- `ResourceTransitionData` adds optional `next_duration_ms: Optional[int]` for the next complete resource's total duration in milliseconds. Read it with `data.next_duration_ms`; unknown duration is `None`. The `scene.resourceTransition` wire field is `nextDurationMs`.
+
 ## [0.4.9] - 2026-12-25
 
 ### Added
